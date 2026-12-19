@@ -1,0 +1,31 @@
+const paths = {
+ home:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ ticket:'M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4z M15 5v2m0 4v2m0 4v2',
+ shield:'M12 2 3 6v6q0 6 9 10 9-4 9-10V6z M8 12l3 3 5-6',
+ alert:'M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3z M12 9v5m0 3v.2',
+ clock:'M12 3a9 9 0 1 0 .01 0 M12 7v5l3 2',
+ review:'M9 5H6a2 2 0 0 0-2 2v13q0 2 2 2h12q2 0 2-2V7q0-2-2-2h-3 M9 3h6v4H9z M8 14l3 3 5-6',
+ history:'M3 4v6h6 M3 10a9 9 0 1 1 2 8 M12 7v5l3 2',
+ logs:'M14 2H5v20h14V7z M14 2v6h5 M8 12h8m-8 4h6',
+ users:'M9 4a4 4 0 1 0 .01 0 M2 21v-2q0-4 7-4t7 4v2 M16 4q6 4 0 8 M18 15q4 1 4 6',
+ bell:'M5 10a7 7 0 0 1 14 0c0 5 2 6 2 7H3c0-1 2-2 2-7 M10 21h4',
+ plus:'M5 12h14M12 5v14', close:'M6 6l12 12M6 18 18 6',
+ next:'M9 6l6 6-6 6', back:'M15 6l-6 6 6 6', down:'M6 9l6 6 6-6',
+ arrow:'M4 12h16m-6-6 6 6-6 6', check:'M4 12l5 5L20 6',
+ login:'M15 3h6v18h-6 M3 12h13m-5-5 5 5-5 5',
+ logout:'M9 3H3v18h6 M9 12h12m-5-5 5 5-5 5',
+ panel:'M3 4h18v16H3z M9 4v16', menu:'M3 5h18M3 12h18M3 19h18',
+ refresh:'M20 10a8 8 0 1 0-1 7 M20 4v6h-6',
+ calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2z M8 3v4m8-4v4M3 10h18',
+ search:'M10 3a7 7 0 1 0 .01 0 M15 15l6 6',
+ ban:'M12 2a10 10 0 1 0 .01 0 M5 5l14 14',
+ pulse:'M2 12h5l3-9 4 18 3-9h5',
+ cpu:'M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+ bot:'M12 3v4 M5 7h14q2 0 2 2v9q0 2-2 2H5q-2 0-2-2V9q0-2 2-2z M8 12v3m8-3v3 M1 12v3m22-3v3',
+ flask:'M8 3h8m-6 0v7L3 20q0 1 2 1h14q2 0 2-1L14 10V3M8 14h8',
+ edit:'M4 16 17 3l4 4L8 20l-5 1z M14 6l4 4',
+ key:'M15 3a6 6 0 1 1-2 11L6 21H3v-4l7-7a6 6 0 0 1 5-7z M17 7v.1',
+}
+export function icon(name, size=19){
+  return `<svg class="icon" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[name]}"/></svg>`
+}
