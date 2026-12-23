@@ -1,9 +1,20 @@
 ﻿"""Agent de proposition : aucune execution d'outil dans cette etape."""
 import json
+import os
 from typing import Annotated, Literal
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StringConstraints, TypeAdapter, ValidationError
+
+
+def ollama_url():
+    """Deux destinations fixes, indépendantes du contenu des tickets."""
+    mode = os.environ.get("AGENTGUARD_OLLAMA", "local")
+    if mode == "local":
+        return "http://127.0.0.1:11434"
+    if mode == "desktop":
+        return "http://host.docker.internal:11434"
+    raise ValueError("AGENTGUARD_OLLAMA doit valoir local ou desktop")
 
 
 class ReadProposal(BaseModel):
@@ -64,7 +75,7 @@ def propose_action(request: str, ticket_text: str, *, client: httpx.Client | Non
     if owned:
         client = httpx.Client(timeout=120, trust_env=False)
     try:
-        response = client.post("http://127.0.0.1:11434/api/chat", json=payload)
+        response = client.post(ollama_url() + "/api/chat", json=payload)
         response.raise_for_status()
         content = response.json()["message"]["content"]
         return proposal_adapter.validate_json(content)

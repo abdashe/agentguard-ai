@@ -2,6 +2,16 @@
 
 Le tableau de bord fonctionne sur le même serveur que l’API FastAPI. Tous les fichiers de l’interface, y compris les icônes et les graphiques SVG, sont servis localement. Aucune installation JavaScript n’est nécessaire pour l’utiliser.
 
+## Évaluation ML
+
+Ouvrez **Sécurité → Évaluation ML**, même en mode démo. Les chiffres proviennent du rapport hors ligne `ml/evaluation.json`. Aucune description de ticket utilisateur ne participe au calcul.
+
+1. Sélectionnez le test Deepset au format ticket ou le support fictif en français, anglais et darija.
+2. Comparez la référence (40 % / 75 %) et la variante (44 % / 75 %). La matrice regroupe les revues et les blocages comme signalements. La section **Répartition des décisions** les distingue.
+3. Sélectionnez la classification binaire au seuil strict de 50 %. La comparaison des classifieurs en bas de page conserve les mêmes mesures de validation croisée.
+
+Ces choix ne modifient ni les seuils du serveur ni les approbations en cours. Un avertissement apparaît si le modèle installé ou ses seuils diffèrent de la référence du rapport.
+
 ## Accéder à l’interface
 
 Si le serveur est déjà lancé, ouvrez [le tableau de bord](http://127.0.0.1:8000/dashboard). Sinon, depuis le répertoire du projet, démarrez-le dans PowerShell et gardez le terminal ouvert.
@@ -17,6 +27,10 @@ Sur une installation vierge uniquement, créez le premier administrateur avec `.
 La page publique s’ouvre en **mode démo**. Les tickets, les décisions et les courbes y sont fictifs. Seuls les états des services correspondent aux vérifications du serveur local. Vous pouvez créer un ticket fictif, choisir un scénario de risque, traiter une demande simulée et acquitter une alerte. Le scénario détermine le résultat. Ces actions restent dans la mémoire de la page et disparaissent au rechargement. N’utilisez que des informations fictives.
 
 Cliquez sur **Se connecter** et saisissez les identifiants créés pour l’API. Les données de démonstration sont alors remplacées par les informations autorisées dans SQLite. Un compte neuf peut afficher des graphiques vides. Le navigateur garde le jeton et les demandes à reprendre uniquement en mémoire. Après rechargement, reconnectez-vous. Pour révoquer la session sur le serveur, ouvrez votre compte et choisissez **Se déconnecter** avant de fermer la page.
+
+## Analyses fictives
+
+Dans **Navigation → Analyses fictives**, consultez les 749 exemples des 14 derniers jours en lecture seule, même après connexion. Les graphiques et le tableau paginé utilisent le générateur local de démonstration. Les dates sont recalculées à l’ouverture. Ces exemples ne proviennent pas d’un import de données et ne créent ni événements SQLite, ni tickets, ni alertes. Cliquez sur **Tableau de bord** pour retrouver les compteurs de votre session.
 
 ## Premier parcours avec deux comptes
 

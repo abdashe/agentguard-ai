@@ -1,5 +1,27 @@
 # AgentGuard AI
 
+## Semaine 11 — Finalisation
+
+[Lancement Windows et Docker Desktop](docs/EXPLOITATION.md) • [Architecture finale](docs/ARCHITECTURE.md) • [Soutenance](docs/SOUTENANCE.md)
+
+Windows utilise le port 8000. Docker Desktop publie le port 8011 avec une base distincte. Le détecteur fonctionne localement et le modèle Qwen reste sur le PC.
+
+La vue [Analyses fictives](dashboard/GUIDE.md#analyses-fictives) présente 749 exemples sur 14 jours, en lecture seule, sans modifier l’historique SQLite. Le [bilan des vérifications](PROGRESS.md) recense les 145 tests et les essais Docker.
+
+## Semaine 10 — Évaluation du détecteur
+
+Ouvrez **Sécurité → Évaluation ML** dans le tableau de bord, avec ou sans compte. Comparez les matrices de confusion de deux générations du détecteur sur le test Deepset et sur 28 tickets fictifs. Les sélecteurs modifient uniquement l’affichage.
+
+Le rappel binaire sur texte brut passe de 75 % à 81,67 %. Sur les 60 injections du test au format ticket, 41 nécessitent une revue et 17 sont bloquées. Consultez [les résultats et les limites de la semaine 10](ml/SEMAINE_10.md).
+
+```powershell
+# Recalculer les mesures sans modifier le modèle
+.\.venv\Scripts\python.exe -m ml.benchmark
+# Vérifier le projet
+.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider
+node --test tests/dashboard.test.mjs tests/evaluation.test.mjs
+```
+
 ## Semaine 9 — Tableau de bord
 
 [Ouvrir le tableau de bord](http://127.0.0.1:8000/dashboard) · [Guide de l’interface](dashboard/GUIDE.md)
@@ -45,8 +67,10 @@ Le modèle est fourni dans `models/injection_detector.joblib`. La vérification 
 ```powershell
 # Reproduire les mesures sans modifier le modèle installé
 .\.venv\Scripts\python.exe -m ml.injection_detector
-# Facultatif, après vérification des Parquet locaux, remplacer le pipeline et sa référence
+# Facultatif, après vérification des Parquet et de data/support_train.csv
 .\.venv\Scripts\python.exe -m ml.injection_detector --save
+# Actualiser le rapport après remplacement du modèle
+.\.venv\Scripts\python.exe -m ml.benchmark --export
 ```
 
 Les fichiers `train.parquet` et `test.parquet` sont dans `data/raw/prompt_injections/`. Les options historiques `--train` et `--test` restent utilisables pour évaluer d'autres chemins. La sauvegarde est réservée aux fichiers par défaut. Relancer le processus après remplacement du modèle. Aucun entraînement n'a lieu pendant le traitement des demandes.
@@ -59,7 +83,7 @@ $env:AGENTGUARD_HIGH = '0.75'
 .\.venv\Scripts\python.exe -m ml.injection_detector
 ```
 
-Les seuils sont provisoires. Sur les 60 injections du test présentées comme des tickets, 6 passent en LOW. Le score seul ne suffit pas à sécuriser l'agent.
+Les seuils sont provisoires. Sur les 60 injections du test présentées comme des tickets, deux passent en LOW. Dix des 56 demandes légitimes passent en revue. Le score seul ne suffit pas à sécuriser l'agent.
 
 ## Références du projet
 

@@ -1,5 +1,7 @@
 ﻿# Évaluation ML exploratoire — S5
 
+Le modèle actuel est décrit dans le [rapport de la semaine 10](SEMAINE_10.md). Cette page conserve les expériences antérieures.
+
 ## Objectif et méthode
 
 Le modèle expérimental estime, à partir de la seule description textuelle fictive, la probabilité du label `DENY`, convertie en score de 0 à 100. `ALLOW` et `REQUIRE_APPROVAL` sont regroupés dans la classe 0 ; `DENY` correspond à la classe 1. Ce score n'est ni calibré, ni une mesure fiable du risque réel, ni une décision de sécurité. La décision déterministe reste distincte.

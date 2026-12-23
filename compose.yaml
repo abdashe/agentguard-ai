@@ -1,0 +1,17 @@
+name: agentguard-s11
+services:
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:8011:8000"
+    environment:
+      AGENTGUARD_OLLAMA: desktop
+    volumes:
+      - sqlite:/var/lib/agentguard
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  sqlite:

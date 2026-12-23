@@ -127,11 +127,32 @@ L’utilisateur a validé la semaine 8. Les 106 tests Python existants ont été
 - Essais dans Chrome, fenêtre de bureau et affichage mobile simulé de 390 × 844. Création d’un ticket fictif, blocage et acquittement en démonstration. Sur une base temporaire distincte, authentification support et administrateur, lecture réelle par Ollama (37,6 %), passage d’Ouvert à Résolu après approbation et nouvelle lecture (39,0 %). Le retour à la fiche depuis le résultat a été corrigé et revérifié.
 - Limites actuelles. Le jeton reste en mémoire et la connexion doit être renouvelée après rechargement. Les graphiques utilisent l’historique accessible chargé par lots dans le navigateur. Les limites du classifieur et du serveur local restent celles des semaines 7 et 8.
 
-## Feuille de route — semaines 10 et 11
+## Validation de la semaine 9
+
+Avant les changements S10, les 119 tests Python et 4 tests JavaScript ont réussi. Les suites historiques sont inchangées. Le tableau de bord, ses routes et la séparation des données de démonstration sont couverts par ces tests.
 
 ### Semaine 10 — Amélioration du modèle
-Amélioration du rappel, comparaison de classifieurs, analyse des faux positifs et faux négatifs, optimisation des seuils, matrice de confusion, évaluation sur des tickets représentatifs et tests de robustesse défensifs.
+
+- Modèle installé `tfidf-lr-977649a100a17ac7`, entraîné sur 546 textes Deepset et 24 exemples français synthétiques. Le [rapport S10](ml/SEMAINE_10.md) documente les quatre configurations, les seuils, les matrices, les erreurs et les limites du corpus.
+- Sur le test historique, le rappel binaire brut passe de 75 % à 81,67 %. Au format ticket, les seuils conservés de 0,40 et 0,75 signalent 58 injections sur 60 mais exigent une revue de 10 demandes légitimes sur 56. Les 28 tickets synthétiques supplémentaires incluent seulement quatre tickets en darija.
+- Nouvelle vue française **Évaluation ML** et route en lecture seule `GET /api/v1/evaluation`. La démonstration utilise un nouvel exemple de revue, car le modèle S10 bloque désormais l’ancien exemple intermédiaire.
+- Vérifications locales terminées. 131 tests Python et 7 tests JavaScript réussis. Avertissement de dépréciation de Starlette concernant httpx. Aucun conflit détecté par `pip check`. Deux calculs du rapport ont donné les mêmes mesures. Les 84 variantes de forme conservent leurs scores.
+- Démo avec Ollama simulé et modèle réel. Lecture autorisée à 0,3793, revue à 0,7002, blocage et alerte à 0,9402. Chrome a chargé le tableau de bord et le bouton du rapport. Le délai de validation du clic a expiré. Navigation et sélecteurs testés sous Node avec API simulée, route vérifiée séparément sous FastAPI. Serveur temporaire arrêté.
+
+## Validation de la semaine 10
+
+La suite de référence a réussi avant les modifications S11. Elle comprend 131 tests Python et 7 tests JavaScript. Les fichiers de tests existants sont restés inchangés.
 
 ### Semaine 11 — Finalisation
-Tests d'intégration et de sécurité défensifs, optimisation des performances, conteneurisation Docker, documentation finale, rapport académique, architecture finale et préparation de la soutenance.
+
+- **Intégration et sécurité.** 135 tests Python et 7 tests JavaScript réussis. Les quatre nouveaux tests couvrent le parcours complet avec deux configurations Ollama simulées, le refus des modes inconnus et la pagination par utilisateur. La suite vérifie notamment les approbations, la persistance, la révocation de session et les alertes. Un avertissement de dépréciation Starlette/httpx subsiste.
+- **Performances.** Index SQLite sur l’utilisateur et filtres paramétrés. `python -m tools.benchmark_history` mesure la médiane de sept séries de vingt lectures. Sur 20 000 événements fictifs et 200 utilisateurs, le temps par page de 50 décisions passe de 3,565 à 0,751 ms à résultat identique. La mesure exclut le réseau et la génération.
+- **Docker Desktop.** Image construite, conteneur sain, version 0.11.0 accessible sur 127.0.0.1:8011. SQLite, rapport et détecteur vérifiés. Le tableau de bord et son module d’évaluation répondent en HTTP 200. Sans session, les tickets retournent HTTP 401. La base Docker reste distincte de celle du port 8000.
+- **Essai réel.** Les commandes `docker compose exec -T api python -m agent.demo --simulate` puis `docker compose exec -T api python -m agent.demo` ont produit les trois décisions attendues en mémoire. Le premier ticket a été lu, le deuxième suspendu et le troisième bloqué avec alerte. Le second essai a utilisé le Qwen du PC depuis Docker.
+- **Livrables.** [Guide](docs/EXPLOITATION.md), [architecture](docs/ARCHITECTURE.md) et [préparation de la soutenance](docs/SOUTENANCE.md).
+- **Mise à jour du tableau de bord.** Trois tests supplémentaires vérifient les 749 analyses fictives sur 14 jours et l’isolation des sessions Support et Administration. La suite compte désormais 135 tests Python et 10 tests JavaScript réussis.
+
+Après ces essais, Docker Desktop était arrêté lors du dernier contrôle. Le port 8011 était alors indisponible. Le processus Windows déjà ouvert sur 8000 exécutait encore la version 0.10.0. Consulter le guide pour démarrer la version 0.11.0.
+
+La feuille de route du prototype est couverte. Les résultats ne constituent pas une qualification pour des données réelles. Il reste à évaluer un corpus externe, la qualité des revues et les performances sous charge avant un tel usage.
 

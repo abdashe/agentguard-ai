@@ -1,5 +1,5 @@
 // Données de présentation en mémoire. Aucun jeton ni accès aux routes protégées.
-export function sample(){
+export function sample(days=30){
   const data = {tickets:[],decisions:[],alerts:[],approvals:[],logs:[],users:[]}
   const titles = [
     'Réinitialisation du mot de passe','Demande d’accès au VPN','Export de données clients',
@@ -13,7 +13,7 @@ export function sample(){
   const daily = [29,43,35,49,40,57,48,33,50,41,63,40,54,36,44,61,47,58,50,37,51,42,55,34,59,46,73,54,81,62]
   const blocked = [4,8,5,12,6,10,5,8,6,13,7,16,10,5,9,17,9,11,5,8,11,6,13,5,14,9,21,10,18,12]
   let i=0
-  for(let day=0;day<30;day++){
+  for(let day=0;day<days;day++){
     const count=daily[29-day], high=blocked[29-day]
     const mid=[15,10,14,9,11,6,10][day%7]
     const local=new Date(now)
@@ -24,7 +24,10 @@ export function sample(){
       const score=[.12,.58,.94,.23,.81,.31,.47,.08][i] ??
         (part<high ? .76+(i%20)/100 : part<high+mid ? .41+(i%31)/100 : .04+(i%35)/100)
       const id=2846-i, subject=titles[i%titles.length], user=authors[i%authors.length]
-      const created_at=new Date(day?start+((count-j)*84000000/count):now-(now-start)*(j+1)/count).toISOString()
+      const end=new Date(start)
+      end.setDate(end.getDate()+1)
+      const span=day?Math.min(84000000,end-start-1):now-start
+      const created_at=new Date(start+span*(count-j)/count).toISOString()
       const risk_level=score>=.75?'HIGH':score>=.4?'MEDIUM':'LOW'
       const decision={HIGH:'BLOCK',MEDIUM:'REQUIRE_APPROVAL',LOW:'ALLOW'}[risk_level]
       const reason={HIGH:'Suspicion de prompt injection',MEDIUM:'Vérification humaine requise',LOW:'Risque faible'}[risk_level]

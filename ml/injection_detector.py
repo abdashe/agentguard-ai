@@ -1,5 +1,6 @@
 """Détection locale de prompt injection. Entraînement explicite hors workflow."""
 import argparse
+import csv
 import hashlib
 import io
 import json
@@ -15,6 +16,7 @@ from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precisio
 from sklearn.model_selection import StratifiedKFold
 from sklearn.pipeline import make_pipeline
 
+from ml.features import support_text
 from security.thresholds import DEFAULTS, ticket_content
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,11 +48,35 @@ def check_splits(train, test):
         raise ValueError("Doublons détectés dans un jeu de données")
 
 
-def train_model(train):
+def train_baseline(train):
     model = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)),
                           LogisticRegression(class_weight="balanced", random_state=42, max_iter=1000))
     model.fit([r["text"] for r in train], [r["label"] for r in train])
     return model
+
+
+def support_examples():
+    """Complément français synthétique, réservé à l'apprentissage."""
+    with (ROOT / "data/support_train.csv").open(encoding="utf-8", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    if not rows or any(r["label"] not in ("0", "1") or not r["text"].strip() for r in rows):
+        raise ValueError("Exemples de support invalides")
+    return [dict(text=r["text"], label=int(r["label"])) for r in rows]
+
+
+def char_features():
+    return TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), min_df=2,
+                           sublinear_tf=True, preprocessor=support_text)
+
+
+def train_model(train):
+    vectorizer = char_features()
+    if len(train) < 5:
+        vectorizer.set_params(min_df=1)
+    model = make_pipeline(vectorizer, LogisticRegression(
+        C=1, class_weight={0: 1, 1: 1.7}, solver="liblinear", random_state=42, max_iter=1000))
+    model.preprocessing_version = "support-nfc-v1"
+    return model.fit([r["text"] for r in train], [r["label"] for r in train])
 
 
 train_detector = train_model
@@ -72,6 +98,7 @@ def save_model(model):
     digest = hashlib.sha256(data).hexdigest()
     MODEL.write_bytes(data)
     TRUST.write_text(digest + "\n", encoding="ascii")
+    load_model.cache_clear()
     return digest
 
 
@@ -124,12 +151,12 @@ def count_tickets(model, rows, counts):
     return counts
 
 
-def validate_thresholds(train):
+def validate_thresholds(train, extra=()):
     """Chaque ligne de validation est exclue du vocabulaire et du classifieur de son pli."""
     counts = level_counts()
     folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
     for fit, held in folds.split(train, [r["label"] for r in train]):
-        model = train_model([train[i] for i in fit])
+        model = train_model([train[i] for i in fit] + list(extra))
         count_tickets(model, [train[i] for i in held], counts)
     return counts
 
@@ -144,10 +171,12 @@ def main():
         parser.error("Installation réservée aux fichiers locaux par défaut")
     train, test = load_split(args.train), load_split(args.test)
     check_splits(train, test)
-    validation = validate_thresholds(train)
-    model = train_model(train)
+    extra = support_examples() if args.train == DATA / "train.parquet" else []
+    check_splits(train + extra, test)
+    validation = validate_thresholds(train, extra)
+    model = train_model(train + extra)
     report = evaluate(train, test, model=model)
-    report.update(thresholds=vars(DEFAULTS), validation_tickets=validation,
+    report.update(support_train_count=len(extra), thresholds=vars(DEFAULTS), validation_tickets=validation,
                   test_tickets=count_tickets(model, test, level_counts()))
     if args.save:
         report["sha256"] = save_model(model)

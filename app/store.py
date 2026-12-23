@@ -55,8 +55,21 @@ class Store(ApprovalService):
                 operation TEXT NOT NULL, target TEXT
             );
             CREATE INDEX IF NOT EXISTS events_by_ticket ON security_events(ticket_id);
+            CREATE INDEX IF NOT EXISTS events_by_user ON security_events(user_id);
             CREATE INDEX IF NOT EXISTS approvals_by_requester ON approvals(requester,state);
         """)
+
+    def decision_page(self, owner, ticket_id, decision, limit, offset):
+        """Les clauses constantes permettent à SQLite d'utiliser les index."""
+        filters = []
+        params = []
+        for clause, value in (("user_id=?", owner), ("ticket_id=?", ticket_id), ("decision=?", decision)):
+            if value is not None:
+                filters.append(clause)
+                params.append(value)
+        where = " WHERE " + " AND ".join(filters) if filters else ""
+        return self.rows("SELECT * FROM security_events" + where +
+                         " ORDER BY rowid DESC LIMIT ? OFFSET ?", [*params, limit, offset])
 
     def rows(self, sql, args=()):
         with self._lock:

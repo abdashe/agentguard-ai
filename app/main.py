@@ -1,4 +1,5 @@
 """Local FastAPI backend. No demo account is installed."""
+import json
 import sqlite3
 from pathlib import Path
 
@@ -13,18 +14,21 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app import accounts, security, tickets
+from agent.local_agent import ollama_url
 from app.store import Store, database_path
 from security.ticket_security import start_detector
+from security.thresholds import DEFAULTS
 
 
 PREFIX = "/api/v1"
 DASHBOARD = Path(__file__).resolve().parents[1] / "dashboard"
+EVALUATION = DASHBOARD.parent / "ml" / "evaluation.json"
 
 
 def ollama_status(client):
     """Check the local model inventory without generating or sending a prompt."""
     try:
-        result = client.get("http://127.0.0.1:11434/api/tags", timeout=2.0)
+        result = client.get(ollama_url() + "/api/tags", timeout=2.0)
         result.raise_for_status()
         models = result.json()["models"]
         if not isinstance(models, list):
@@ -46,7 +50,8 @@ def create_app(db_path=None, *, ollama=None):
         finally:
             store.close()
 
-    api = FastAPI(title="AgentGuard AI", version="0.9.0", lifespan=lifespan,
+    ollama_url()
+    api = FastAPI(title="AgentGuard AI", version="0.11.0", lifespan=lifespan,
                   description="Connectez-vous avec POST /api/v1/auth/login, puis copiez la valeur de `access_token` dans **Authorize**. Utilisez uniquement des tickets fictifs.")
     api.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
 
@@ -90,6 +95,17 @@ def create_app(db_path=None, *, ollama=None):
         })
 
     api.mount("/assets", StaticFiles(directory=DASHBOARD / "assets"), name="assets")
+
+    @api.get(PREFIX + "/evaluation", tags=["Services"])
+    def evaluation():
+        """Consulter les mesures hors ligne sans requête sur les tickets des utilisateurs."""
+        try:
+            report = json.loads(EVALUATION.read_text(encoding="utf-8"))
+            if not isinstance(report, dict) or not report.get("version"):
+                raise ValueError
+        except (OSError, ValueError):
+            return JSONResponse({"detail": "Rapport d’évaluation indisponible."}, status_code=503)
+        return {"report": report, "active_version": start_detector(), "active_thresholds": vars(DEFAULTS)}
 
     @api.get(PREFIX + "/services", tags=["Services"])
     def services(request: Request):

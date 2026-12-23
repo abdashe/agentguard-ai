@@ -1,6 +1,7 @@
 import {icon} from './icons.js'
 import {dashboard} from './charts.js'
 import {sample} from './demo.js'
+import {evaluationView} from './evaluation.js'
 
 const $=q=>document.querySelector(q)
 const main=$('#content'),modal=$('#panel')
@@ -18,7 +19,10 @@ const pages={home:['Tableau de bord','home'],tickets:['Tickets','ticket'],alerts
 const labels={...verdicts,...risks,...states,...steps,active:'Actif',inactive:'Désactivé',seen:'Acquittée',unseen:'Ouverte'}
 let me={role:'demo',username:'Mode démo'},token='',data=sample(),index=new Map()
 let view='home',period=14,filter='',search='',page=0,lastUpdate=new Date(),version=0,flashTimer
-let services={},busy=false
+pages.evaluation=['Évaluation ML','cpu']
+pages.simulation=['Analyses fictives','flask']
+let simulation
+let services={},busy=false,evaluation=null,corpus='tickets',profile='policy'
 const requests=new Map()
 const demo=()=>me.role==='demo'
 const admin=()=>me.role==='admin'
@@ -41,7 +45,7 @@ function problem(error){
 async function api(path,method='GET',body){
   const active=token
   const headers={'Content-Type':'application/json'}
-  if(active&&path!=='/services')headers.Authorization='Bearer '+active
+  if(active&&!['/services','/evaluation'].includes(path))headers.Authorization='Bearer '+active
   let res
   try{res=await fetch('/api/v1'+path,{method,headers,body:JSON.stringify(body),credentials:'omit',redirect:'error'})}
   catch{throw Error('Serveur inaccessible. Vérifiez la connexion locale.')}
@@ -67,6 +71,24 @@ async function list(path){
 }
 async function update(){
   const id=++version
+  if(view==='simulation'){
+    simulation=sample(14)
+    render()
+    return
+  }
+  if(view==='evaluation'){
+    try{
+      const result=await api('/evaluation')
+      if(id===version&&view==='evaluation'){evaluation=result;render()}
+    }catch(error){
+      if(id===version&&view==='evaluation'){
+        evaluation=null
+        main.innerHTML='<h1>Évaluation ML</h1><p>Rapport indisponible. Utilisez « Actualiser les données » pour réessayer.</p>'
+      }
+      throw error
+    }
+    return
+  }
   if(!demo()){
     const names=['tickets','decisions','approvals']
     if(admin())names.push('alerts','users')
@@ -94,8 +116,10 @@ function go(name,preset=''){
   view=name;filter=preset;page=0;search=''
   document.body.classList.remove('menu-open')
   window.scrollTo(0,0)
+  if(view==='simulation')return update()
+  simulation=null
   render()
-  if(!demo())return update()
+  if(!demo()||view==='evaluation')return update()
 }
 const btn=(key,label,ic='',cls='',arg='')=>`<button class="${cls}" type="button" data-action="${key}" data-id="${esc(arg)}">${ic?icon(ic,17):''}${label}</button>`
 const ico=(key,name,title)=>`<button type="button" class="plain" data-action="${key}" aria-label="${title}" title="${title}">${icon(name)}</button>`
@@ -122,15 +146,15 @@ function nav(){
       ${icon(ic)}<span>${k==='decisions'?'Décisions':label}</span>${n?`<b class="counter ${k}">${n}</b>`:''}</button>`
   }
   $('#sidebar').innerHTML=`<div class="brand"><img src="/assets/mark.svg" alt="">AgentGuard<span>AI</span>${ico('menu','close','Fermer le menu')}</div>
-    <nav><h3>Navigation</h3>${link('home')}${link('tickets')}${link('approvals')}
-    <h3>Sécurité</h3>${supervisor()?link('alerts'):''}${link('decisions')}${supervisor()?link('logs'):''}
+    <nav><h3>Navigation</h3>${link('home')}${link('tickets')}${link('approvals')}${link('simulation')}
+    <h3>Sécurité</h3>${supervisor()?link('alerts'):''}${link('decisions')}${link('evaluation')}${supervisor()?link('logs'):''}
     ${admin()?'<h3>Administration</h3>'+link('users'):''}</nav>
     <div class="bottom"><h3>État des services</h3><div id="services">${serviceItems()}</div>
     <button class="profile" data-action="account"><span class="avatar">${demo()?icon('flask',20):esc(me.username.slice(0,2).toUpperCase())}</span>
     <span>${esc(me.username)}<small>${roles[me.role]}</small></span>${icon('next',16)}</button></div>`
   $('#bar').innerHTML=`${ico('menu','panel','Afficher ou masquer le menu')}<span class="separator"></span>
     <span class="crumb">Espace de travail ${icon('next',14)}</span><b>${view==='home'?'Vue d’ensemble':pages[view][0]}</b>
-    <div class="right">${demo()?'<span class="demoTag">Données fictives</span>':''}
+    <div class="right">${demo()&&view!=='evaluation'?'<span class="demoTag">Données fictives</span>':''}
     ${ico('refresh','refresh','Actualiser les données')}
     ${supervisor()?`<button class="plain bell" data-action="bell" aria-label="Alertes ouvertes">${icon('bell')}${openCount()?'<i></i>':''}</button>`:''}
     <span class="separator"></span>${demo()?btn('login','Se connecter','login','login'):btn('account',esc(me.username),'users','login')}</div>`
@@ -170,10 +194,38 @@ function home(){
   return workspaceSummary()+dashboard(events,period)+`<section class="card data"><div class="between pad"><h2>Dernières décisions</h2>
     ${btn('go','Tout voir','arrow','link reverse','decisions')}</div>${decisionTable(events.slice(0,5),demo())}</section>`
 }
+function simulationView(){
+  const events=simulation.decisions
+  const size=25,start=page*size
+  const rows=events.slice(start,start+size).map((e,i)=>{
+    const ticket=simulation.tickets[start+i]
+    return `<tr><td>${esc(ticket.subject)}</td><td>${score(e)}</td><td>${pill(e.risk_level)}</td>
+      <td>${pill(e.decision)}</td><td>${date(e.created_at)}</td><td></td></tr>`
+  })
+  return `<div class="heading"><div><h1>Analyses fictives</h1>
+    <small>Simulation sur 14 jours · Lecture seule · Hors historique du compte</small></div>
+    ${btn('go','Tableau de bord','home','primary','home')}</div>
+    ${dashboard(events,14)}
+    <section class="card data"><div class="pad"><h2>${events.length} analyses de démonstration</h2>
+    <p>Exemples générés localement, sans import de tickets ni appel au modèle.</p></div>
+    ${table(['Objet fictif','Score de risque','Niveau','Décision','Date et heure'],rows)}
+    <div class="between foot"><span>${start+1} – ${start+rows.length} sur ${events.length}</span><div class="line">
+    <button data-action="simulationPrev" aria-label="Page précédente" ${page===0?'disabled':''}>${icon('back',16)}</button>
+    <button data-action="simulationNext" aria-label="Page suivante" ${start+size>=events.length?'disabled':''}>${icon('next',16)}</button></div></div></section>`
+}
 function render(){
   index=new Map(data.tickets.map(t=>[t.id,t]))
   nav()
   document.title=pages[view][0]+' · AgentGuard AI'
+  if(view==='simulation'){
+    main.innerHTML=simulationView()
+    return
+  }
+  if(view==='evaluation'){
+    main.innerHTML=evaluation?evaluationView(evaluation,corpus,profile):
+      '<h1>Évaluation ML</h1><p>Chargement du rapport hors ligne…</p>'
+    return
+  }
   const controls=view==='home'?`<label class="selectRange">${icon('calendar',17)}<select id="period" aria-label="Période">${options({7:'7 derniers jours',14:'14 derniers jours',30:'30 derniers jours'},String(period))}</select>${icon('down',14)}</label>`:''
   const add=['home','tickets'].includes(view)&&me.role!=='viewer'?btn('new','Nouveau ticket','plus','primary'):view==='users'?btn('new-user','Nouvel utilisateur','plus','primary'):''
   main.innerHTML=`<div class="heading"><div><h1>${pages[view][0]}</h1>
@@ -429,6 +481,8 @@ async function run(fn){
   finally{busy=false;document.body.classList.remove('busy')}
 }
 const handlers={
+  simulationPrev:()=>{page--;render()},
+  simulationNext:()=>{page++;render()},
   menu:()=>document.body.classList.toggle(matchMedia('(max-width: 950px)').matches?'menu-open':'collapsed'),
   close:()=>modal.close(),login,account,password,logout:async()=>{await api('/auth/logout','POST');reset();notify('Session fermée.')},
   refresh:async()=>{await Promise.all([update(),checkServices()]);notify('Données actualisées.')},
@@ -458,6 +512,13 @@ document.addEventListener('input',e=>{
   if(e.target.id==='search'){search=e.target.value;page=0;results()}
 })
 document.addEventListener('change',e=>{
+  if(e.target.id==='corpus'||e.target.id==='profile-ml'){
+    corpus=$('#corpus').value
+    profile=$('#profile-ml').value
+    const id=e.target.id
+    render()
+    $('#'+id).focus({preventScroll:true})
+  }
   if(e.target.id==='filter'){filter=e.target.value;page=0;results()}
   if(e.target.id==='period'){period=Number(e.target.value);render()}
 })

@@ -60,10 +60,8 @@ def decide(rid: UUID, body: Verdict, user: User) -> Decision:
 def decisions(user: User, ticket_id: TicketID | None = None, decision: DecisionType | None = None,
               limit: Limit = 50, offset: Offset = 0):
     with user.authorize() as db:
-        return db.rows("""SELECT * FROM security_events WHERE (?='admin' OR user_id=?)
-                          AND (? IS NULL OR ticket_id=?) AND (? IS NULL OR decision=?)
-                          ORDER BY rowid DESC LIMIT ? OFFSET ?""",
-                       (user.role, user.name, ticket_id, ticket_id, decision, decision, limit, offset))
+        owner = None if user.role == "admin" else user.name
+        return db.decision_page(owner, ticket_id, decision, limit, offset)
 
 
 @router.get("/decisions/{event_id}")
